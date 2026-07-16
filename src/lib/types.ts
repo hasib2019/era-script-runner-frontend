@@ -1,6 +1,32 @@
 // Types mirroring the ERA Script Runner backend DTOs (enums serialize as strings).
 
-export type DatabaseDialect = "Oracle" | "SqlServer" | "PostgreSql" | "MySql";
+export type DatabaseDialect =
+  | "Oracle"
+  | "SqlServer"
+  | "PostgreSql"
+  | "MySql"
+  | "Sqlite";
+
+export type RequestStatus =
+  | "Submitted"
+  | "Approved"
+  | "Rejected"
+  | "Executing"
+  | "ExecutedSuccess"
+  | "ExecutedFailed";
+
+export type ExecutionStatus = "Success" | "Failed" | "RolledBack";
+export type RowOperation = "Insert" | "Update" | "Delete";
+export type ExecutionMode = "Workflow" | "Manual";
+
+export interface Tenant {
+  id: string;
+  code: string;
+  name: string;
+  executionMode: ExecutionMode;
+  isActive: boolean;
+  createdUtc: string;
+}
 
 export type TargetEnvironment =
   | "Development"
@@ -39,6 +65,7 @@ export interface DialectCapabilities {
 
 export interface ConnectionResponse {
   id: string;
+  tenantId: string;
   name: string;
   dialect: DatabaseDialect;
   environment: TargetEnvironment;
@@ -56,6 +83,7 @@ export interface ConnectionResponse {
 }
 
 export interface RegisterConnectionRequest {
+  tenantId: string;
   name: string;
   dialect: DatabaseDialect;
   environment: TargetEnvironment;
@@ -64,6 +92,7 @@ export interface RegisterConnectionRequest {
   serviceName?: string | null;
   username?: string | null;
   defaultSchema?: string | null;
+  password?: string | null;
   secretRef?: string | null;
   rawConnectionString?: string | null;
 }
@@ -170,6 +199,7 @@ export const DIALECTS: DatabaseDialect[] = [
   "SqlServer",
   "PostgreSql",
   "MySql",
+  "Sqlite",
 ];
 
 export const ENVIRONMENTS: TargetEnvironment[] = [
@@ -193,6 +223,134 @@ export const Perm = {
   ConnectionsRead: "connections.read",
   ConnectionsManage: "connections.manage",
   ScriptsAuthor: "scripts.author",
+  ScriptsSubmit: "scripts.submit",
+  ScriptsApprove: "scripts.approve",
+  ScriptsExecute: "scripts.execute",
+  AuditRead: "audit.read",
   UsersManage: "users.manage",
   SystemAdmin: "system.admin",
 } as const;
+
+// --- Phase 2: requests, approvals, audit ---
+
+export interface RequestResponse {
+  id: string;
+  code: string;
+  tenantId: string;
+  executionMode: ExecutionMode;
+  assignedRunnerRole: string | null;
+  assignedRunnerUserId: string | null;
+  title: string;
+  submitterUsername: string;
+  submitterId: string;
+  targetConnectionId: string;
+  dialect: DatabaseDialect;
+  status: RequestStatus;
+  riskTier: RiskTier;
+  statementCount: number;
+  requiredApprovals: number;
+  receivedApprovals: number;
+  version: number;
+  contentHash: string;
+  approverUsername: string | null;
+  approvedUtc: string | null;
+  executionId: string | null;
+  script: string;
+  createdUtc: string;
+  updatedUtc: string;
+}
+
+export interface SubmitRequestInput {
+  tenantId: string;
+  title: string;
+  targetConnectionId: string;
+  script: string;
+  assignedRunnerUserId?: string | null;
+  assignedRunnerRole?: string | null;
+}
+
+export interface ApprovalAction {
+  id: string;
+  requestId: string;
+  actorId: string;
+  actorUsername: string;
+  decision: "Approved" | "Rejected";
+  comment: string | null;
+  hashSeen: string;
+  actedUtc: string;
+}
+
+export interface AudExecution {
+  id: string;
+  requestId: string;
+  scriptId: string;
+  connectionId: string;
+  connectionName: string;
+  dialect: DatabaseDialect;
+  executedByUsername: string;
+  status: ExecutionStatus;
+  statementsExecuted: number;
+  rowsAffected: number;
+  rowChangesCaptured: number;
+  fidelityTier: string;
+  contentHash: string | null;
+  error: string | null;
+  durationMs: number;
+  startedUtc: string;
+  finishedUtc: string;
+}
+
+export interface AudRowChange {
+  id: string;
+  executionId: string;
+  sequence: number;
+  tableName: string;
+  operation: RowOperation;
+  rowKey: string;
+  oldValues: Record<string, unknown> | null;
+  newValues: Record<string, unknown> | null;
+  changedColumns: string[];
+}
+
+export interface AudScript {
+  id: string;
+  requestId: string;
+  scriptText: string;
+  contentHash: string;
+  dialect: DatabaseDialect;
+  createdUtc: string;
+}
+
+export interface ExecutionDetail {
+  execution: AudExecution;
+  rowChanges: AudRowChange[];
+  script: AudScript | null;
+}
+
+export interface DialectDescriptor {
+  dialect: DatabaseDialect;
+  supportsExecution: boolean;
+  supportsTransactionalDdl: boolean;
+  supportsRowKeyCapture: boolean;
+  rowKeyMechanism: string;
+  captureFidelity: string;
+  notes: string;
+}
+
+export interface CapturedRowChange {
+  tableName: string;
+  operation: RowOperation;
+  rowKey: string;
+  oldValues: Record<string, unknown> | null;
+  newValues: Record<string, unknown> | null;
+  changedColumns: string[];
+}
+
+export interface DryRunOutcome {
+  succeeded: boolean;
+  statementsExecuted: number;
+  rowsAffected: number;
+  error: string | null;
+  fidelityTier: string;
+  rowChanges: CapturedRowChange[];
+}

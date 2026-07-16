@@ -1,35 +1,51 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
+  --background: #eef2f7;
   --surface: #ffffff;
+  --surface-2: #f8fafc;
   --foreground: #0f172a;
   --muted: #64748b;
   --border: #e2e8f0;
   --primary: #4f46e5;
-  --primary-fg: #ffffff;
+  --primary-hover: #4338ca;
+  --sidebar: #0f172a;
+  --sidebar-2: #1e293b;
+  --sidebar-fg: #cbd5e1;
+  --sidebar-muted: #64748b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-primary: var(--primary);
-  --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo,
-    Consolas, "DejaVu Sans Mono", monospace;
+  --color-primary-hover: var(--primary-hover);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-2: var(--sidebar-2);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas,
+    "DejaVu Sans Mono", monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0b1120;
     --surface: #111827;
+    --surface-2: #0f172a;
     --foreground: #e5e7eb;
     --muted: #94a3b8;
     --border: #1f2937;
     --primary: #6366f1;
-    --primary-fg: #ffffff;
+    --primary-hover: #818cf8;
+    --sidebar: #060b16;
+    --sidebar-2: #0f172a;
+    --sidebar-fg: #cbd5e1;
+    --sidebar-muted: #64748b;
   }
 }
 
@@ -38,4 +54,12 @@ body {
   color: var(--foreground);
   font-family:
     system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Subtle card elevation used across the app */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
+import { useTenant } from "@/lib/tenant";
 import {
   DIALECTS,
   ENVIRONMENTS,
@@ -35,11 +36,14 @@ const EMPTY_FORM = {
   port: "1521",
   serviceName: "",
   username: "",
+  password: "",
   secretRef: "",
+  rawConnectionString: "",
 };
 
 export default function ConnectionsPage() {
   const { ready } = useRequireAuth(Perm.ConnectionsRead);
+  const { selectedTenant } = useTenant();
   const [connections, setConnections] = useState<ConnectionResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -53,13 +57,13 @@ export default function ConnectionsPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      setConnections(await api.listConnections());
+      setConnections(await api.listConnections(selectedTenant?.id));
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedTenant?.id]);
 
   useEffect(() => {
     if (ready) load();
@@ -71,8 +75,14 @@ export default function ConnectionsPage() {
     e.preventDefault();
     setSubmitting(true);
     setFormError(null);
+    if (!selectedTenant) {
+      setFormError("Select a tenant in the top bar first.");
+      setSubmitting(false);
+      return;
+    }
     try {
       await api.registerConnection({
+        tenantId: selectedTenant.id,
         name: form.name,
         dialect: form.dialect,
         environment: form.environment,
@@ -80,7 +90,9 @@ export default function ConnectionsPage() {
         port: form.port ? Number(form.port) : null,
         serviceName: form.serviceName || null,
         username: form.username || null,
+        password: form.password || null,
         secretRef: form.secretRef || null,
+        rawConnectionString: form.rawConnectionString || null,
       });
       setForm(EMPTY_FORM);
       await load();
@@ -172,9 +184,25 @@ export default function ConnectionsPage() {
         <Labeled label="Username">
           <input value={form.username} onChange={field("username")} className={inputCls} placeholder="app_user" />
         </Labeled>
-        <Labeled label="Secret ref">
+        <Labeled label="DB password">
+          <input type="password" value={form.password} onChange={field("password")} className={inputCls} placeholder="••••••••" />
+        </Labeled>
+        <Labeled label="Secret ref (or leave blank if password set)">
           <input value={form.secretRef} onChange={field("secretRef")} className={inputCls} placeholder="cbs-prod" />
         </Labeled>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs font-medium text-muted">
+            Connection string (optional — overrides the fields above; may include the password)
+            <textarea
+              value={form.rawConnectionString}
+              onChange={(e) => setForm((f) => ({ ...f, rawConnectionString: e.target.value }))}
+              rows={2}
+              spellCheck={false}
+              className={`mt-1 ${inputCls} font-mono`}
+              placeholder="Data Source=192.183.155.12:1535/stlbas;User Id=STLBAS;Password=STLBAS"
+            />
+          </label>
+        </div>
         <div className="flex items-end">
           <button
             type="submit"

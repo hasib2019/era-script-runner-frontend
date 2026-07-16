@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Nav from "@/components/Nav";
+import AppShell from "@/components/AppShell";
 import { AuthProvider } from "@/lib/auth";
+import { TenantProvider } from "@/lib/tenant";
 
 export const metadata: Metadata = {
   title: "ERA Script Runner",
   description:
-    "Author, approve, and audit SQL/PL-SQL scripts against any database — Oracle 19c primary.",
+    "Multi-tenant database change control — author, approve, and run SQL/PL-SQL with before/after audit.",
 };
 
 export default function RootLayout({
@@ -16,8 +17,9 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         <AuthProvider>
-          <Nav />
-          <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+          <TenantProvider>
+            <AppShell>{children}</AppShell>
+          </TenantProvider>
         </AuthProvider>
       </body>
     </html>

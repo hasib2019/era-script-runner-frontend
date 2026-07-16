@@ -4,16 +4,24 @@
 // this moves behind the Next.js BFF so tokens never reach the browser (PLAN.md §3).
 
 import type {
+  AudExecution,
   AuthenticatedUser,
   CapabilityProbeResult,
   ConnectionResponse,
   ConnectionTestResult,
   CreateUserRequest,
   DatabaseDialect,
+  DialectDescriptor,
+  DryRunOutcome,
+  ExecutionDetail,
+  ExecutionMode,
   LoginResponse,
   RegisterConnectionRequest,
+  RequestResponse,
   ScriptAnalysis,
+  SubmitRequestInput,
   SystemStatus,
+  Tenant,
   UserResponse,
 } from "./types";
 
@@ -98,10 +106,50 @@ export const api = {
       body: JSON.stringify({ dialect, script }),
     }),
 
+  // --- requests / approvals / execution ---
+  listRequests: () => request<RequestResponse[]>("/api/requests"),
+  getRequest: (id: string) => request<RequestResponse>(`/api/requests/${id}`),
+  submitRequest: (input: SubmitRequestInput) =>
+    request<RequestResponse>("/api/requests", { method: "POST", body: JSON.stringify(input) }),
+  approveRequest: (id: string, hashSeen: string, comment?: string) =>
+    request<void>(`/api/requests/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ hashSeen, comment }),
+    }),
+  rejectRequest: (id: string, comment?: string) =>
+    request<void>(`/api/requests/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ comment }),
+    }),
+  executeRequest: (id: string) =>
+    request<AudExecution>(`/api/requests/${id}/execute`, { method: "POST" }),
+  dryRunRequest: (id: string) =>
+    request<DryRunOutcome>(`/api/requests/${id}/dry-run`, { method: "POST" }),
+
+  // --- capabilities (per-engine matrix) ---
+  capabilities: () => request<DialectDescriptor[]>("/api/tools/capabilities"),
+
+  // --- audit ---
+  listExecutions: () => request<AudExecution[]>("/api/audit/executions"),
+  getExecution: (id: string) => request<ExecutionDetail>(`/api/audit/executions/${id}`),
+
+  // --- tenants ---
+  listTenants: () => request<Tenant[]>("/api/tenants"),
+  createTenant: (code: string, name: string, executionMode: ExecutionMode) =>
+    request<Tenant>("/api/tenants", { method: "POST", body: JSON.stringify({ code, name, executionMode }) }),
+  setTenantExecutionMode: (id: string, executionMode: ExecutionMode) =>
+    request<Tenant>(`/api/tenants/${id}/execution-mode`, {
+      method: "PUT",
+      body: JSON.stringify({ executionMode }),
+    }),
+
   // --- connections ---
-  listConnections: () => request<ConnectionResponse[]>("/api/connections"),
+  listConnections: (tenantId?: string) =>
+    request<ConnectionResponse[]>(`/api/connections${tenantId ? `?tenantId=${tenantId}` : ""}`),
   registerConnection: (payload: RegisterConnectionRequest) =>
     request<ConnectionResponse>("/api/connections", { method: "POST", body: JSON.stringify(payload) }),
+  updateConnection: (id: string, payload: RegisterConnectionRequest) =>
+    request<ConnectionResponse>(`/api/connections/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
   deleteConnection: (id: string) =>
     request<void>(`/api/connections/${id}`, { method: "DELETE" }),
   testConnection: (id: string) =>

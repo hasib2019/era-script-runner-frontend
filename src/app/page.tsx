@@ -6,6 +6,18 @@ import { Perm } from "@/lib/types";
 
 const CARDS = [
   {
+    href: "/requests",
+    title: "Script requests",
+    perm: Perm.ScriptsSubmit,
+    body: "Submit a script for approval, then execute it with before/after audit capture.",
+  },
+  {
+    href: "/audit",
+    title: "Audit",
+    perm: Perm.AuditRead,
+    body: "Review every execution's captured before/after row images and script blob.",
+  },
+  {
     href: "/connections",
     title: "Connections",
     perm: Perm.ConnectionsRead,
@@ -18,6 +30,12 @@ const CARDS = [
     body: "Classify statements and flag risky patterns with an advisory risk tier.",
   },
   {
+    href: "/tenants",
+    title: "Tenants",
+    perm: Perm.ConnectionsRead,
+    body: "Switch a tenant between Workflow (approval) and Manual (assigned runner) execution.",
+  },
+  {
     href: "/users",
     title: "Users & roles",
     perm: Perm.UsersManage,
@@ -28,7 +46,8 @@ const CARDS = [
 const ROADMAP = [
   { phase: "0", label: "Foundation — provider abstraction, registry, API", done: true },
   { phase: "1", label: "Identity + PeopleHub + RBAC + bootstrap latch + advisory validation", done: true },
-  { phase: "2", label: "True MVP — attach → approve → execute → Key-tier audit", done: false },
+  { phase: "2", label: "True MVP — submit → approve → execute → before/after audit", done: true },
+  { phase: "2.5", label: "Multi-tenant + Workflow/Manual execution modes", done: true },
   { phase: "3", label: "High-fidelity + cascade before/after capture", done: false },
   { phase: "4", label: "Full approval workflow + DDL safety", done: false },
 ];
